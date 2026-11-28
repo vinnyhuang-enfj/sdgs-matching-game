@@ -41,8 +41,12 @@ def startup_event():
 @app.middleware("http")
 async def viewer_read_only(request: Request, call_next):
     """系統檢視員（平台 viewer 角色）只能檢視管理資料，不能新增、修改或刪除。"""
-    if request.method not in ("GET", "HEAD", "OPTIONS") and "/admin" in request.url.path:
+    is_export = "export" in request.url.path.lower()
+    if (request.method not in ("GET", "HEAD", "OPTIONS") or is_export) and "/admin" in request.url.path:
         authorization = request.headers.get("authorization")
+        query_token = request.query_params.get("token")
+        if not authorization and query_token:
+            authorization = "Bearer " + query_token
         if authorization and "platform:" in authorization:
             try:
                 account = await run_in_threadpool(verify_admin_token, authorization=authorization, token=None)
@@ -50,7 +54,7 @@ async def viewer_read_only(request: Request, call_next):
                 return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
             if account.get("role") == "viewer":
                 return JSONResponse(status_code=403, content={
-                    "detail": "系統檢視員僅能檢視資料，無法新增、修改、刪除或編輯"})
+                    "detail": "系統檢視員僅能檢視資料，無法新增、修改、刪除、編輯或匯出"})
     return await call_next(request)
 
 
