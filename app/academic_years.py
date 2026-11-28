@@ -72,8 +72,8 @@ def install_years(app):
     def dependencies(year_id: int, user=Depends(verify_admin_token)):
         if year_id < 1:
             raise HTTPException(400, "學年度參數無效")
-        labels = {"goals": "[配對挑戰賽]目標資料", "targets": "[配對挑戰賽]細項資料", "scenarios": "[配對挑戰賽]情境題",
-                  "challengers": "[配對挑戰賽]挑戰者", "game_sessions": "[配對挑戰賽]遊戲紀錄", "game_details": "[配對挑戰賽]作答紀錄"}
+        labels = {"goals": "[配對遊戲]目標資料", "targets": "[配對遊戲]細項資料", "scenarios": "[配對遊戲]情境題",
+                  "challengers": "[配對遊戲]挑戰者", "game_sessions": "[配對遊戲]遊戲紀錄", "game_details": "[配對遊戲]作答紀錄"}
         conn = get_db_connection(unscoped=True)
         try:
             result = {}
