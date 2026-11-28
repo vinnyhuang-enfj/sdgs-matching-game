@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDGs 17項目標 × 169項細項配對挑戰賽</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=20261019_challenge_scene">
+  <link rel="stylesheet" href="/static/css/design-system.css?v=20261024_restore_attendance">
+  <script src="/static/js/academic-year.js?v=20261020_years"></script>
+  <link rel="stylesheet" href="/static/css/responsive.css?v=20261027_rwd">
+</head>
+<body class="sdgs-shell game-platform">
+
+  <!-- Top Header Navigation -->
+  <a class="skip-link" href="#game-main">跳至主要內容</a><header class="platform-header" data-ui-version="20261019_ui1280"><div class="platform-header-inner"><a class="platform-brand" href="https://sdgs-action-platform-demo.vercel.app/"><img class="brand-globe brand-logo" src="/static/images/ipuregreen.png?v=20261028_earth" alt="地球" width="58" height="58"><span><strong>佛光永續學院</strong><small>實踐永續 × 連動分析 × 行動改變 × 共創未來</small></span></a><div class="platform-account"><iframe class="ui-account-frame" src="https://sdgs-action-platform-demo.vercel.app/static/ui/account.html?v=20261019_ui1280" title="目前帳號與登入"></iframe></div></div><nav class="platform-nav" aria-label="主要功能"><div class="platform-nav-inner"><a href="https://sdgs-action-platform-demo.vercel.app/#home"><span aria-hidden="true">⌂</span>首頁</a><a href="https://sdgs-attendance-record-demo.vercel.app/dashboard"><span aria-hidden="true">📚</span>課程登錄</a><a href="https://sdgs-action-platform-demo.vercel.app/#nsp"><span aria-hidden="true">📚</span>NSP數位學習</a><a href="https://sdgs-matching-game-demo.vercel.app/" aria-current="page"><span aria-hidden="true">🏆</span>SDGs配對挑戰賽</a><a href="https://sdgs-action-platform-demo.vercel.app/#worksheet"><span aria-hidden="true">▤</span>連動分析練習單</a><a href="https://sdgs-action-platform-demo.vercel.app/#carbon"><span aria-hidden="true">🌿</span>活動碳足跡盤查表</a><a href="https://sdgs-action-platform-demo.vercel.app/#food"><span aria-hidden="true">🧰</span>智慧工具箱</a><a href="https://sdgs-action-platform-demo.vercel.app/#admin"><span aria-hidden="true">⚙</span>管理後台</a></div></nav><div class="platform-tools"><button id="btn-nav-handbook">學習手冊</button><button id="btn-nav-modes">挑戰模式</button><button id="btn-nav-leaderboard">即時排行</button></div></header>
+
+
+
+  <main id="game-main" tabindex="-1">
+    <!-- View 1: Welcome & Setup -->
+    <section id="view-welcome" class="view-section active">
+      <div class="card-welcome">
+        <div class="matching-hero">
+        <h2 style="font-size: 1.8rem; margin-bottom: 0.5rem; color: #14532d;">🌱 永續發展目標 配對大挑戰</h2>
+        <p style="color: #64748b; font-size: 0.95rem; max-width: 600px; margin: 0 auto 1.5rem auto;">
+          探索聯合國 2030 永續發展 17 大目標與 169 項具體細項！透過直覺配對與連擊加分機制，測驗你的永續知識，並將榮譽登上全服排行榜！
+        </p>
+
+        <!-- Challenger Profile Form -->
+        <div class="challenger-profile" style="background: #f8fafc; border-radius: 0.75rem; padding: 1.5rem; border: 1px solid var(--border-color); max-width: 600px; margin: 0 auto 1.5rem auto;">
+          <h3 style="font-size: 1rem; color: #334155; margin-bottom: 1rem; text-align: left;">👤 挑戰者基本資料登錄</h3>
+          <div style="display: grid; grid-template-columns: 80px 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="select-avatar">頭像</label>
+              <select id="select-avatar" class="form-input" style="padding: 0.7rem 0.5rem; font-size: 1.2rem;">
+                <option value="🌱">🌱</option>
+                <option value="🌟">🌟</option>
+                <option value="🌍">🌍</option>
+                <option value="🐬">🐬</option>
+                <option value="🌳">🌳</option>
+                <option value="🎓">🎓</option>
+                <option value="☀️">☀️</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="input-nickname">挑戰者暱稱 *</label>
+              <input type="text" id="input-nickname" class="form-input" placeholder="例如：綠色小先鋒" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="input-org">所屬組織</label>
+              <input type="text" id="input-org" class="form-input" placeholder="例如：綠色公益基金會">
+            </div>
+          </div>
+        </div>
+
+        </div>
+        <!-- Mode Selection -->
+        <h3 style="font-size: 1.1rem; color: #1e293b; margin-top: 1.5rem; text-align: left;">🎮 選擇挑戰模式</h3>
+        <div class="mode-grid">
+          <div class="mode-card" data-mode="scenario">
+            <div class="mode-icon">🏡</div>
+            <h3>生活情境入門</h3>
+            <p>日常生動案例與 17 目標連結（如惜食、節電、淨灘）</p>
+            <span style="font-size:0.75rem; color:#059669; font-weight:700;">★☆☆ 適合初學者</span>
+          </div>
+          <div class="mode-card selected" data-mode="standard">
+            <div class="mode-icon">🎯</div>
+            <h3>標準細項配對</h3>
+            <p>隨機抽取 169 細項，精準配對至所屬 17 大目標</p>
+            <span style="font-size:0.75rem; color:#2563eb; font-weight:700;">★★☆ 核心標準賽</span>
+          </div>
+          <div class="mode-card" data-mode="cards">
+            <div class="mode-icon">🃏</div>
+            <h3>翻牌記憶連連看</h3>
+            <p>經典 16 卡牌翻牌記憶模式，比速度與短時記憶</p>
+            <span style="font-size:0.75rem; color:#d97706; font-weight:700;">★★☆ 趣味互動賽</span>
+          </div>
+          <div class="mode-card" data-mode="master169">
+            <div class="mode-icon">👑</div>
+            <h3>169細項極限闖關</h3>
+            <p>30 題高壓極速挑戰，考驗對成果目標與執行方法的熟悉度</p>
+            <span style="font-size:0.75rem; color:#dc2626; font-weight:700;">★★★ 專家大師賽</span>
+          </div>
+        </div>
+
+        <button id="btn-start-game" class="btn btn-primary" style="font-size: 1.1rem; padding: 0.85rem 2.5rem; border-radius: 9999px;">
+          🚀 開始挑戰配對！
+        </button>
+      </div>
+    </section>
+
+    <!-- View 2: Gameplay Dashboard -->
+    <section id="view-gameplay" class="view-section">
+      <!-- Status Top Bar -->
+      <div class="game-status-bar">
+        <div class="status-item">
+          <span class="status-label">目前挑戰者</span>
+          <span id="display-challenger" class="status-value" style="font-size: 1.1rem;">🌱 選手</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">累積得分</span>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span id="display-score" class="status-value" style="color: #10b981;">0</span>
+            <span id="display-combo" class="combo-badge" style="display:none;">🔥 2 連擊</span>
+          </div>
+        </div>
+        <div class="status-item timer-box">
+          <span class="status-label">剩餘時間 <span id="timer-seconds" style="font-weight:700; color:#334155;">20s</span></span>
+          <div class="timer-bar-container">
+            <div id="timer-bar" class="timer-bar"></div>
+          </div>
+        </div>
+        <div class="status-item">
+          <span class="status-label">進度</span>
+          <span id="display-progress" class="status-value" style="font-size: 1.1rem;">1 / 10</span>
+        </div>
+        <div class="status-item action-box" style="justify-content: center;">
+          <button id="btn-back-modes" class="btn btn-outline" style="border-color:#cbd5e1; color:#334155; background:#f8fafc; font-size:0.82rem; padding:0.45rem 0.85rem; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+            🔄 重新選擇挑戰模式
+          </button>
+        </div>
+      </div>
+
+      <!-- Standard & Scenario Question Board -->
+      <div id="standard-board">
+        <div class="question-panel">
+          <div id="question-badge" class="target-badge">細項 13.1 · 成果目標</div>
+          <div id="question-text" class="question-text">
+            強化各國對氣候變遷、大浩劫、自然災害的抵禦和適應力。
+          </div>
+          <div id="question-extra" class="question-extra" style="display:none;"></div>
+        </div>
+
+        <!-- 4 Options Grid -->
+        <div id="options-grid" class="options-grid"></div>
+      </div>
+
+      <!-- Cards Memory Match Board -->
+      <div id="cards-board" class="cards-board" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- Universal Modal Dialog -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title" style="font-size: 1.25rem;">詳細資訊</h3>
+        <button id="btn-modal-close" class="modal-close">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="platform-footer"><div class="platform-footer-inner">
+    <p>SDGs 17項目標 × 169項細項目標 配對系統 · 依據「全球目標 Global Goals 台灣中文網」與聯合國官方指標規範</p>
+    <p style="margin-top: 4px;">綠色公益基金會 © 2026・版權所有</p>
+  </div></footer>
+
+  <script src="/static/js/game.js"></script>
+</body>
+</html>
