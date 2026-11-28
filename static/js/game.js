@@ -551,6 +551,7 @@ const GameApp = {
         })
       });
       const data = await res.json();
+      this.state.lastFinishedSessionId = this.state.sessionId;
       this.showResultModal(data);
     } catch (e) {
       console.error("Failed to finish session", e);
@@ -702,7 +703,8 @@ const GameApp = {
     if (!contentEl) return;
 
     try {
-      const res = await fetch(`/api/game/leaderboard?mode=${mode}&limit=30`);
+      // 列出該模式全部紀錄（原本只顯示前 30 名，名次較後的成績會看不到）
+      const res = await fetch(`/api/game/leaderboard?mode=${mode}&limit=1000`);
       const list = await res.json();
 
       if (!list || list.length === 0) {
@@ -729,9 +731,10 @@ const GameApp = {
 
         const modeZh = this.MODE_NAMES[item.mode] || item.mode;
 
+        const isMine = item.session_id === this.state.lastFinishedSessionId;
         return `
-          <tr>
-            <td style="font-size:1rem;"><strong>${rankBadge}</strong></td>
+          <tr${isMine ? ' id="leaderboard-mine" style="background:#fef9c3; outline:2px solid #f59e0b; outline-offset:-2px;"' : ''}>
+            <td style="font-size:1rem;"><strong>${rankBadge}</strong>${isMine ? '<div style="font-size:0.7rem; color:#b45309; font-weight:700;">本次成績</div>' : ''}</td>
             <td>
               <div style="display:flex; align-items:center; gap:0.4rem;">
                 <span style="font-size:1.2rem;">${item.avatar}</span>
@@ -770,12 +773,15 @@ const GameApp = {
             </tbody>
           </table>
         </div>
+        <p style="font-size:0.8rem; color:#64748b; margin-top:0.5rem; text-align:right;">共 ${list.length} 筆紀錄</p>
         <div class="leaderboard-game-action" style="text-align:center; margin-top:1.25rem;">
           <button class="btn btn-primary" style="padding:0.6rem 1.75rem; border-radius:9999px; font-size:0.9rem;" onclick="GameApp.selectModeAndStart('${mode}')">
             🚀 立即挑戰「${this.MODE_NAMES[mode]}」
           </button>
         </div>
       `;
+      const mine = document.getElementById("leaderboard-mine");
+      if (mine) mine.scrollIntoView({ block: "center" });
     } catch (e) {
       console.error(e);
       contentEl.innerHTML = `<p style="color:red; text-align:center; padding:2rem;">載入排行榜失敗，請確認網路與服務正常。</p>`;
