@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
+from app.auth import verify_admin_token
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import init_db, seed_db, is_using_turso, get_db_connection
 from app import game_routes, admin_routes
@@ -35,6 +37,22 @@ def startup_event():
     else:
         init_db()
         seed_db()
+
+@app.middleware("http")
+async def viewer_read_only(request: Request, call_next):
+    """系統檢視員（平台 viewer 角色）只能檢視管理資料，不能新增、修改或刪除。"""
+    if request.method not in ("GET", "HEAD", "OPTIONS") and "/admin" in request.url.path:
+        authorization = request.headers.get("authorization")
+        if authorization and "platform:" in authorization:
+            try:
+                account = await run_in_threadpool(verify_admin_token, authorization=authorization, token=None)
+            except HTTPException as error:
+                return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
+            if account.get("role") == "viewer":
+                return JSONResponse(status_code=403, content={
+                    "detail": "系統檢視員僅能檢視資料，無法新增、修改、刪除或編輯"})
+    return await call_next(request)
+
 
 app.include_router(game_routes.router)
 app.include_router(admin_routes.router)

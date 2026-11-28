@@ -66,7 +66,7 @@ def verify_admin_token(
             raise HTTPException(status_code=503, detail="統一管理登入暫時無法驗證")
         except (urllib.error.URLError, TimeoutError, ValueError):
             raise HTTPException(status_code=503, detail="統一管理登入暫時無法驗證")
-        if account.get("account_type") != "staff" or account.get("role") not in ("admin", "teacher"):
+        if account.get("account_type") != "staff" or account.get("role") not in ("admin", "teacher", "viewer"):
             raise HTTPException(status_code=403, detail="此帳號沒有管理權限")
         return {"username": account["email"], "role": account["role"], "academic_year_id": account.get("academic_year", {}).get("id", 1)}
 
