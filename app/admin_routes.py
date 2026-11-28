@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.database import get_db_connection
 from app.models import AdminLoginRequest, TargetUpdateRequest, SettingUpdateRequest
 from app.auth import verify_password, create_admin_session, verify_admin_token
+from app.timefmt import to_taipei
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -126,6 +127,8 @@ def get_game_records(
     params.extend([page_size, offset])
     rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
     conn.close()
+    for row in rows:
+        row["completed_at"] = to_taipei(row.get("completed_at"))
 
     return {
         "total": total_count,
@@ -254,6 +257,8 @@ def export_csv(mode: Optional[str] = None, session=Depends(verify_admin_token)):
         row_list = list(r)
         if len(row_list) > 3 and row_list[3] in mode_map:
             row_list[3] = mode_map[row_list[3]]
+        if row_list:
+            row_list[-1] = to_taipei(row_list[-1])
         writer.writerow(row_list)
 
     output.seek(0)

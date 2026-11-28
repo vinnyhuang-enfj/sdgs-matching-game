@@ -153,6 +153,8 @@ const GameApp = {
   },
 
   async startGame() {
+    // 防止連點「開始挑戰配對」同時開出兩局（第 1 題閃一下就被第二局取代）
+    if (this.state.starting) return;
     const nicknameInput = document.getElementById("input-nickname").value.trim();
     if (!nicknameInput) {
       alert("請輸入挑戰者暱稱！");
@@ -166,6 +168,9 @@ const GameApp = {
     this.saveChallengerProfile(this.state.challenger.nickname, this.state.challenger.organization, this.state.challenger.avatar);
 
     // Request start game session from API
+    this.state.starting = true;
+    const startBtn = document.getElementById("btn-start-game");
+    if (startBtn) startBtn.disabled = true;
     try {
       const res = await fetch("/api/game/start", {
         method: "POST",
@@ -209,6 +214,9 @@ const GameApp = {
     } catch (e) {
       alert("遊戲啟動失敗，請確認後端服務運作正常。");
       console.error(e);
+    } finally {
+      this.state.starting = false;
+      if (startBtn) startBtn.disabled = false;
     }
   },
 
@@ -226,6 +234,7 @@ const GameApp = {
   renderQuestion() {
     clearInterval(this.state.timer);
     this.state.answerPending = false;
+    this.state.questionShownAt = Date.now();
     const q = this.state.questions[this.state.currentIndex];
     if (!q) {
       this.finishGame();
@@ -277,12 +286,13 @@ const GameApp = {
     this.startQuestionTimer();
   },
 
-  startQuestionTimer() {
-    this.state.timeRemaining = this.state.timePerQuestion;
+  startQuestionTimer(resume = false) {
+    clearInterval(this.state.timer);
+    if (!resume) this.state.timeRemaining = this.state.timePerQuestion;
     const bar = document.getElementById("timer-bar");
     const num = document.getElementById("timer-seconds");
 
-    bar.style.width = "100%";
+    bar.style.width = `${(this.state.timeRemaining / this.state.timePerQuestion) * 100}%`;
     bar.style.backgroundColor = "#10b981";
     num.innerText = `${this.state.timeRemaining}s`;
 
@@ -307,6 +317,8 @@ const GameApp = {
 
   async handleOptionClick(btnEl, selectedGoalId, question) {
     if (this.state.answerPending) return;
+    // 題目剛出現 0.4 秒內的點擊視為誤觸（例如連點開始按鈕），不計入作答
+    if (Date.now() - (this.state.questionShownAt || 0) < 400) return;
     this.state.answerPending = true;
     const sessionId = this.state.sessionId;
     const questionIndex = this.state.currentIndex;
@@ -378,7 +390,15 @@ const GameApp = {
 
     } catch (e) {
       console.error(e);
-      if (isCurrentQuestion()) this.nextQuestion();
+      // 判定連線失敗時不跳題：恢復選項讓挑戰者重新作答，計時從剩餘秒數繼續
+      if (!isCurrentQuestion()) return;
+      this.state.answerPending = false;
+      btnEl.classList.remove("pending");
+      btnEl.removeAttribute("aria-busy");
+      label.textContent = "點擊配對此目標";
+      document.querySelectorAll(".option-btn").forEach(b => b.disabled = false);
+      alert("網路連線不穩，這一題尚未判定，請再選一次。");
+      this.startQuestionTimer(true);
     }
   },
 
@@ -558,7 +578,7 @@ const GameApp = {
             <div style="font-size:1.75rem; font-weight:700; color:#10b981;">${result.total_score} 分</div>
           </div>
           <div style="background:#f8fafc; border-radius:8px; padding:1rem; border:1px solid #e2e8f0;">
-            <div style="font-size:0.75rem; color:#64748b;">即時全服排名</div>
+            <div style="font-size:0.75rem; color:#64748b;">${result.mode_zh || this.MODE_NAMES[this.state.selectedMode] || ""}排名</div>
             <div style="font-size:1.75rem; font-weight:700; color:#f59e0b;">第 ${result.rank} 名</div>
           </div>
           <div style="background:#f8fafc; border-radius:8px; padding:1rem; border:1px solid #e2e8f0;">

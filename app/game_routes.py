@@ -3,6 +3,7 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.database import get_db_connection, TursoConnection
 from app.models import GameStartRequest, GameAnswerRequest, GameFinishRequest
+from app.timefmt import to_taipei
 
 router = APIRouter(prefix="/api/game", tags=["game"])
 
@@ -258,10 +259,18 @@ def finish_game(req: GameFinishRequest):
     WHERE id = ?
     """, (req.total_score, req.total_questions, req.correct_count, req.combo_max, req.time_taken_seconds, req.session_id))
 
+    # 該挑戰模式的排名：與排行榜相同的排序（得分高→耗時短→較早完成）
+    cursor.execute("SELECT mode, completed_at FROM game_sessions WHERE id = ?", (req.session_id,))
+    session = cursor.fetchone()
+    mode = session["mode"] if session else None
     cursor.execute("""
     SELECT COUNT(*) + 1 AS rank FROM game_sessions
-    WHERE total_score > ?
-    """, (req.total_score,))
+    WHERE mode = ? AND total_score > 0 AND id != ?
+      AND (total_score > ?
+           OR (total_score = ? AND time_taken_seconds < ?)
+           OR (total_score = ? AND time_taken_seconds = ? AND id < ?))
+    """, (mode, req.session_id, req.total_score, req.total_score, req.time_taken_seconds,
+          req.total_score, req.time_taken_seconds, req.session_id))
     rank = cursor.fetchone()["rank"]
 
     accuracy = (req.correct_count / req.total_questions * 100) if req.total_questions > 0 else 0
@@ -279,6 +288,10 @@ def finish_game(req: GameFinishRequest):
     return {
         "status": "success",
         "rank": rank,
+        "mode": mode,
+        "mode_zh": {"scenario": "生活情境入門", "standard": "標準細項配對", "cards": "翻牌記憶連連看",
+                    "master169": "169細項極限闖關"}.get(mode, mode),
+        "completed_at": to_taipei(session["completed_at"]) if session else None,
         "accuracy_pct": round(accuracy, 1),
         "badge": badge,
         "total_score": req.total_score,
@@ -301,7 +314,7 @@ def get_leaderboard(mode: Optional[str] = None, limit: int = 20):
     if mode and mode != "all":
         sql += " AND gs.mode = ?"
         params.append(mode)
-    sql += " ORDER BY gs.total_score DESC, gs.time_taken_seconds ASC LIMIT ?"
+    sql += " ORDER BY gs.total_score DESC, gs.time_taken_seconds ASC, gs.id ASC LIMIT ?"
     params.append(limit)
 
     rows = conn.execute(sql, params).fetchall()
@@ -318,6 +331,7 @@ def get_leaderboard(mode: Optional[str] = None, limit: int = 20):
     for idx, r in enumerate(rows):
         d = dict(r)
         d["rank"] = idx + 1
+        d["completed_at"] = to_taipei(d.get("completed_at"))
         d["accuracy"] = round((d["correct_count"] / d["total_questions"] * 100), 1) if d["total_questions"] > 0 else 0
         d["mode_zh"] = mode_map.get(d["mode"], d["mode"])
         result.append(d)
