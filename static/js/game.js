@@ -1,3 +1,5 @@
+// Security: escape player-supplied data (nickname, organization, avatar) before inserting into HTML.
+const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // SDGs Matching Game Client Engine
 const SoundEffects = {
   ctx: null,
@@ -185,6 +187,7 @@ const GameApp = {
       });
       const data = await res.json();
       this.state.sessionId = data.session_id;
+      this.state.finishToken = data.finish_token || "";
       this.state.score = 0;
       this.state.combo = 0;
       this.state.maxCombo = 0;
@@ -543,6 +546,7 @@ const GameApp = {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           session_id: this.state.sessionId,
+          finish_token: this.state.finishToken || "",
           total_score: this.state.score,
           total_questions: this.state.totalQuestions,
           correct_count: this.state.correctCount,
@@ -570,8 +574,8 @@ const GameApp = {
     body.innerHTML = `
       <div style="text-align:center; padding:1rem 0;">
         <div style="font-size:3.5rem; margin-bottom:0.5rem;">🎖️</div>
-        <h2 style="color:#2563eb; font-size:1.6rem; margin-bottom:0.25rem;">${result.badge}</h2>
-        <p style="color:#64748b; font-size:0.9rem;">挑戰者：<strong>${this.state.challenger.nickname}</strong> (${this.state.challenger.organization})</p>
+        <h2 style="color:#2563eb; font-size:1.6rem; margin-bottom:0.25rem;">${escapeHtml(result.badge)}</h2>
+        <p style="color:#64748b; font-size:0.9rem;">挑戰者：<strong>${escapeHtml(this.state.challenger.nickname)}</strong> (${escapeHtml(this.state.challenger.organization)})</p>
         
         <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; margin:1.5rem 0; text-align:left;">
           <div style="background:#f8fafc; border-radius:8px; padding:1rem; border:1px solid #e2e8f0;">
@@ -737,17 +741,17 @@ const GameApp = {
             <td style="font-size:1rem;"><strong>${rankBadge}</strong>${isMine ? '<div style="font-size:0.7rem; color:#b45309; font-weight:700;">本次成績</div>' : ''}</td>
             <td>
               <div style="display:flex; align-items:center; gap:0.4rem;">
-                <span style="font-size:1.2rem;">${item.avatar}</span>
-                <strong style="color:#1e293b;">${item.nickname}</strong>
+                <span style="font-size:1.2rem;">${escapeHtml(item.avatar)}</span>
+                <strong style="color:#1e293b;">${escapeHtml(item.nickname)}</strong>
               </div>
             </td>
-            <td style="color:#475569;">${item.organization || "-"}</td>
-            <td><span class="badge-mode-zh mode-${item.mode}">${modeZh}</span></td>
-            <td><strong style="color:#10b981; font-size:1.05rem;">${item.total_score}</strong> 分</td>
+            <td style="color:#475569;">${escapeHtml(item.organization || "-")}</td>
+            <td><span class="badge-mode-zh mode-${escapeHtml(item.mode)}">${escapeHtml(modeZh)}</span></td>
+            <td><strong style="color:#10b981; font-size:1.05rem;">${escapeHtml(item.total_score)}</strong> 分</td>
             <td style="font-weight:600; color:#2563eb;">${item.accuracy}%</td>
             <td><span style="color:#d97706; font-weight:700;">🔥 ${item.combo_max}</span></td>
             <td style="color:#64748b;">${item.time_taken_seconds} 秒</td>
-            <td style="font-size:0.78rem; color:#94a3b8;">${item.completed_at ? item.completed_at.slice(0, 16) : '-'}</td>
+            <td style="font-size:0.78rem; color:#94a3b8;">${escapeHtml(item.completed_at ? String(item.completed_at).slice(0, 16) : '-')}</td>
           </tr>
         `;
       }).join("");

@@ -1,4 +1,8 @@
+import hashlib
+import hmac
+import os
 import random
+import secrets
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.database import get_db_connection, TursoConnection
@@ -6,6 +10,20 @@ from app.models import GameStartRequest, GameAnswerRequest, GameFinishRequest
 from app.timefmt import to_taipei
 
 router = APIRouter(prefix="/api/game", tags=["game"])
+
+
+# Security: a session can only be finished by the browser that started it (HMAC token),
+# only once, and only with a score that is possible for its number of questions.
+_FALLBACK_KEY = secrets.token_hex(32)
+
+
+def _session_key() -> bytes:
+    seed = os.environ.get("SECRET_KEY") or os.environ.get("TURSO_AUTH_TOKEN") or _FALLBACK_KEY
+    return hashlib.sha256(("sdgs-matching-session:" + seed).encode("utf-8")).digest()
+
+
+def _finish_token(session_id: int) -> str:
+    return hmac.new(_session_key(), str(session_id).encode("utf-8"), hashlib.sha256).hexdigest()
 
 @router.get("/handbook")
 def get_handbook_data():
@@ -179,6 +197,7 @@ def start_game(req: GameStartRequest):
 
     return {
         "session_id": session_id,
+        "finish_token": _finish_token(session_id),
         "challenger_id": challenger_id,
         "mode": req.mode,
         "difficulty": req.difficulty,
@@ -245,8 +264,26 @@ def check_answer(req: GameAnswerRequest):
 
 @router.post("/finish")
 def finish_game(req: GameFinishRequest):
+    if not hmac.compare_digest(req.finish_token or "", _finish_token(req.session_id)):
+        raise HTTPException(status_code=403, detail="遊戲憑證無效，請重新開始挑戰")
     conn = get_db_connection()
     cursor = conn.cursor()
+    cursor.execute("SELECT total_questions, total_score, time_taken_seconds FROM game_sessions WHERE id = ?", (req.session_id,))
+    existing = cursor.fetchone()
+    if not existing:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到這場挑戰")
+    if (existing["total_score"] or 0) > 0 or (existing["time_taken_seconds"] or 0) > 0:
+        conn.close()
+        raise HTTPException(status_code=409, detail="這場挑戰已經結算過了")
+    settings = dict(cursor.execute("SELECT key, value FROM system_settings").fetchall())
+    n = int(existing["total_questions"] or 0)
+    per = max(int(settings.get("points_base", 100)), 150)
+    bonus = max(int(settings.get("points_combo_bonus", 25)), 30)
+    if (req.total_questions > n or req.correct_count > n or req.combo_max > n
+            or req.total_score > n * per + bonus * n * (n - 1) // 2):
+        conn.close()
+        raise HTTPException(status_code=400, detail="成績資料不合理，無法登錄")
 
     cursor.execute("""
     UPDATE game_sessions
@@ -256,7 +293,7 @@ def finish_game(req: GameFinishRequest):
         combo_max = ?,
         time_taken_seconds = ?,
         completed_at = CURRENT_TIMESTAMP
-    WHERE id = ?
+    WHERE id = ? AND COALESCE(total_score, 0) = 0 AND COALESCE(time_taken_seconds, 0) = 0
     """, (req.total_score, req.total_questions, req.correct_count, req.combo_max, req.time_taken_seconds, req.session_id))
 
     # 該挑戰模式的排名：與排行榜相同的排序（得分高→耗時短→較早完成）

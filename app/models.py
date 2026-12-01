@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, List, Literal
 from pydantic import BaseModel, Field
 
 class ChallengerCreate(BaseModel):
@@ -7,12 +7,12 @@ class ChallengerCreate(BaseModel):
     avatar: Optional[str] = Field("🌱", max_length=10)
 
 class GameStartRequest(BaseModel):
-    nickname: str
-    organization: Optional[str] = "一般挑戰者"
-    avatar: Optional[str] = "🌱"
-    mode: str = "standard"
-    difficulty: Optional[str] = "medium"
-    question_count: Optional[int] = 10
+    nickname: str = Field(..., min_length=1, max_length=50)
+    organization: Optional[str] = Field("一般挑戰者", max_length=50)
+    avatar: Optional[str] = Field("🌱", max_length=10)
+    mode: Literal["scenario", "standard", "cards", "master169"] = "standard"
+    difficulty: Optional[str] = Field("medium", max_length=20)
+    question_count: Optional[int] = Field(10, ge=1, le=30)
 
 class QuestionItem(BaseModel):
     question_id: int
@@ -35,11 +35,12 @@ class GameAnswerRequest(BaseModel):
 
 class GameFinishRequest(BaseModel):
     session_id: int
-    total_score: int
-    total_questions: int
-    correct_count: int
-    combo_max: int
-    time_taken_seconds: float
+    finish_token: str = Field("", max_length=128)
+    total_score: int = Field(ge=0)
+    total_questions: int = Field(ge=0, le=200)
+    correct_count: int = Field(ge=0, le=200)
+    combo_max: int = Field(ge=0, le=200)
+    time_taken_seconds: float = Field(ge=0, le=86400)
     details: Optional[List[dict]] = None
 
 class AdminLoginRequest(BaseModel):
